@@ -19,10 +19,12 @@ app.use(express.static(__dirname));
 
 const wss = new WebSocket.Server({ server });
 const players = new Map();
+const SHIP_SELECTION_ENABLED = false;
+const DEFAULT_SHIP_TYPE = 1;
 
 wss.on('connection', function connection(ws, req) {
     const playerId = Math.random().toString(36).substr(2, 9);
-    players.set(playerId, { ws, id: playerId, x: 4000, y: 3000, bounty: 0, shipType: 1 });
+    players.set(playerId, { ws, id: playerId, x: 4000, y: 3000, bounty: 0, shipType: DEFAULT_SHIP_TYPE });
 
     console.log(`Player ${playerId} connected from ${req.socket.remoteAddress}`);
 
@@ -35,7 +37,7 @@ wss.on('connection', function connection(ws, req) {
                 x: player.x,
                 y: player.y,
                 bounty: player.bounty || 0,
-                shipType: player.shipType || 1
+                shipType: SHIP_SELECTION_ENABLED ? (player.shipType || DEFAULT_SHIP_TYPE) : DEFAULT_SHIP_TYPE
             });
         }
     });
@@ -54,7 +56,7 @@ wss.on('connection', function connection(ws, req) {
             x: 4000,
             y: 3000,
             bounty: players.get(playerId).bounty || 0,
-            shipType: players.get(playerId).shipType || 1
+            shipType: SHIP_SELECTION_ENABLED ? (players.get(playerId).shipType || DEFAULT_SHIP_TYPE) : DEFAULT_SHIP_TYPE
         }
     };
 
@@ -73,7 +75,14 @@ wss.on('connection', function connection(ws, req) {
                 if (player) {
                     if (typeof message.x === 'number') player.x = message.x;
                     if (typeof message.y === 'number') player.y = message.y;
-                    if (typeof message.shipType === 'number') player.shipType = message.shipType;
+                    if (typeof message.shipType === 'number') {
+                        player.shipType = SHIP_SELECTION_ENABLED ? message.shipType : DEFAULT_SHIP_TYPE;
+                        if (!SHIP_SELECTION_ENABLED) {
+                            message.shipType = DEFAULT_SHIP_TYPE;
+                        }
+                    } else if (!SHIP_SELECTION_ENABLED) {
+                        message.shipType = DEFAULT_SHIP_TYPE;
+                    }
                 }
                 // Broadcast to all other players
                 const updateData = {
@@ -134,7 +143,25 @@ wss.on('connection', function connection(ws, req) {
                 });
             } else if (message.type === 'shipChange') {
                 const player = players.get(playerId);
-                if (player && typeof message.shipType === 'number') {
+                if (!player) {
+                    return;
+                }
+
+                if (!SHIP_SELECTION_ENABLED) {
+                    player.shipType = DEFAULT_SHIP_TYPE;
+
+                    const lockData = {
+                        type: 'shipChange',
+                        playerId,
+                        shipType: DEFAULT_SHIP_TYPE
+                    };
+
+                    players.forEach((p) => {
+                        if (p.ws.readyState === WebSocket.OPEN) {
+                            p.ws.send(JSON.stringify(lockData));
+                        }
+                    });
+                } else if (typeof message.shipType === 'number') {
                     player.shipType = message.shipType;
 
                     const changeData = {

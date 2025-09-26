@@ -182,7 +182,7 @@
             <div>Deaths: <span id="deaths">0</span></div>
             <div style="margin-top: 10px; border-top: 1px solid #0ff; padding-top: 5px;">
                 <div style="font-size: 10px; color: #aaa;">SHIP & UPGRADES:</div>
-                <div>Ship: <button onclick="window.game.changeShip(-1)" style="background: #0ff; color: #000; border: none; padding: 2px 6px;">◀</button> <span id="shipType">Warbird</span> <button onclick="window.game.changeShip(1)" style="background: #0ff; color: #000; border: none; padding: 2px 6px;">▶</button></div>
+                <div>Ship: <button id="shipPrevBtn" onclick="window.game.changeShip(-1)" style="background: #0ff; color: #000; border: none; padding: 2px 6px;">◀</button> <span id="shipType">Warbird</span> <button id="shipNextBtn" onclick="window.game.changeShip(1)" style="background: #0ff; color: #000; border: none; padding: 2px 6px;">▶</button> <span id="shipLockNotice" style="display: none; font-size: 10px; color: #ff9966; margin-left: 6px;">(Hangar locked)</span></div>
                 <div>Energy: Lv.<span id="energyLevel">0</span> (Max: <span id="maxEnergy">1100</span>)</div>
                 <div>Speed: Lv.<span id="speedLevel">0</span> (Max: <span id="maxSpeed">500</span>)</div>
                 <div>Guns: <span id="bulletType">Red</span> <span id="bulletBounce"></span> (DMG: <span id="bulletDamage">30</span>)</div>
@@ -445,7 +445,7 @@
                 this.rechargeLevel = 0; // +200% recharge rate per level
                 this.thrustLevel = 0; // +2% thrust per level
                 this.energyLevel = 0; // +200 max energy per level
-                this.rotationLevel = 0; // +33% turn rate per level
+                this.rotationLevel = 0; // +10% turn rate per level
                 this.wallCount = 0; // Number of deployable walls
                 this.shieldActive = false;
                 this.shieldTimer = 0;
@@ -488,7 +488,7 @@
                 const baseBulletCost = 67;
                 const energyCosts = [67, 75, 90, 100, 120, 140]; // Energy cost per level
                 this.fireEnergy = energyCosts[Math.min(this.weaponLevel, 5)] || baseBulletCost;
-                this.energyRecharge = baseEnergyRecharge * (1 + this.rechargeLevel * 2.0); // Much higher scaling for infinite green bullets
+                this.energyRecharge = baseEnergyRecharge * (1 + this.rechargeLevel * 1.4); // Reduced recharge scaling (~30% less)
                 this.baseEnergyRecharge = baseEnergyRecharge;
                 const energyUseMultiplier = this.boostEnergyUseMultiplier || 3.0;
                 this.boostEnergyDrainPerSecond = this.energyRecharge * energyUseMultiplier;
@@ -546,7 +546,7 @@
                 // Rotation (much smoother, continuous) - now configurable with upgrades
                 // Base speed reduced by 50% so max upgraded speed equals original base speed
                 const baseRotationSpeed = 1.5 * config.turnRateMultiplier; // Reduced from 3.0 to 1.5
-                const rotationSpeed = baseRotationSpeed * (1 + this.rotationLevel * 0.33); // +33% per level
+                const rotationSpeed = baseRotationSpeed * (1 + this.rotationLevel * 0.10); // +10% per level
 
                 if (input.left) {
                     this.angle -= rotationSpeed * deltaTime;
@@ -941,7 +941,7 @@
                         color: '#ff8800',
                         effect: 'rotation',
                         name: 'ROTATION UPGRADE',
-                        message: '+33% Turn Rate (Permanent!)'
+                        message: '+10% Turn Rate (Permanent!)'
                     }
                 };
 
@@ -1052,7 +1052,7 @@
                         ship.wallCount++;
                         break;
                     case 'rotation':
-                        // Permanent rotation upgrade (max level 3 for 100% improvement)
+                        // Permanent rotation upgrade (max level 3 for ~30% improvement)
                         if (ship.rotationLevel < 3) {
                             ship.rotationLevel++;
                             ship.updateStatsFromLevels();
@@ -1652,6 +1652,9 @@
                     8: { name: 'Shark' }
                 };
 
+                // Feature flag: toggle when additional ships are ready for release
+                this.shipSelectionEnabled = false;
+
                 // Game state
                 this.running = true;
                 this.lastTime = 0;
@@ -1676,6 +1679,10 @@
                 this.powerUps = [];
                 this.powerUpSpawnTimer = 0;
                 this.powerUpSpawnInterval = 4; // Spawn every 4 seconds (100% more frequent)
+                this.maxPowerUps = 40; // Prevent runaway accumulation
+                this.powerUpEdgeMargin = 120;
+                this.powerUpMinSpacing = 160;
+                this.powerUpMinShipDistance = 200;
                 this.powerUpsCollected = 0; // Player's bounty/score
                 this.playerBounties = new Map();
                 this.safeZone = {
@@ -1729,6 +1736,7 @@
                 this.setupConfigPanel();
 
                 this.updateLocalBounty(false);
+                this.applyShipSelectionState();
 
                 this.gameLoop();
             }
@@ -1785,7 +1793,7 @@
                         this.setPlayerBounty(this.playerId, this.powerUpsCollected);
                         data.players.forEach(player => {
                             if (player.id !== this.playerId) {
-                                const shipType = Number.isFinite(player.shipType) ? player.shipType : 1;
+                                const shipType = (this.shipSelectionEnabled && Number.isFinite(player.shipType)) ? player.shipType : 1;
                                 this.otherPlayers.set(player.id, new Ship(player.x, player.y, false, shipType));
                                 const existingBounty = Number.isFinite(player.bounty) ? player.bounty : 0;
                                 this.setPlayerBounty(player.id, existingBounty);
@@ -1797,7 +1805,7 @@
 
                     case 'playerJoined':
                         if (data.player.id !== this.playerId) {
-                            const shipType = Number.isFinite(data.player.shipType) ? data.player.shipType : 1;
+                            const shipType = (this.shipSelectionEnabled && Number.isFinite(data.player.shipType)) ? data.player.shipType : 1;
                             this.otherPlayers.set(data.player.id, new Ship(data.player.x, data.player.y, false, shipType));
                             const joinedBounty = Number.isFinite(data.player.bounty) ? data.player.bounty : 0;
                             this.setPlayerBounty(data.player.id, joinedBounty);
@@ -1924,6 +1932,20 @@
                         this.playerBounties.delete(data.id);
                         break;
                     case 'shipChange':
+                        if (!this.shipSelectionEnabled) {
+                            if (data.playerId === this.playerId) {
+                                this.playerShip.shipType = 1;
+                                this.playerShip.updateStatsFromLevels();
+                                this.updateHUD();
+                            } else {
+                                const ship = this.otherPlayers.get(data.playerId);
+                                if (ship) {
+                                    ship.shipType = 1;
+                                    ship.updateStatsFromLevels();
+                                }
+                            }
+                            break;
+                        }
                         if (data.playerId === this.playerId) {
                             this.playerShip.shipType = data.shipType;
                             this.playerShip.updateStatsFromLevels();
@@ -1972,13 +1994,14 @@
                     return;
                 }
 
+                const shipType = this.shipSelectionEnabled ? this.playerShip.shipType : 1;
                 this.sendMultiplayerMessage({
                     type: 'playerUpdate',
                     x: this.playerShip.pos.x,
                     y: this.playerShip.pos.y,
                     rotation: this.playerShip.angle,
                     thrust: !!(this.input && this.input.thrust),
-                    shipType: this.playerShip.shipType
+                    shipType
                 });
 
                 this.lastBroadcastState = {
@@ -2004,8 +2027,11 @@
                 if (Number.isFinite(data.rotation)) {
                     player.angle = data.rotation;
                 }
-                if (Number.isFinite(data.shipType)) {
+                if (Number.isFinite(data.shipType) && this.shipSelectionEnabled) {
                     player.shipType = data.shipType;
+                    player.updateStatsFromLevels();
+                } else if (!this.shipSelectionEnabled && player.shipType !== 1) {
+                    player.shipType = 1;
                     player.updateStatsFromLevels();
                 }
             }
@@ -2429,7 +2455,37 @@
                 return true; // prevent fallback triangle
             }
 
+            applyShipSelectionState() {
+                const locked = !this.shipSelectionEnabled;
+                const prevBtn = document.getElementById('shipPrevBtn');
+                const nextBtn = document.getElementById('shipNextBtn');
+                const lockNotice = document.getElementById('shipLockNotice');
+
+                if (prevBtn) {
+                    prevBtn.disabled = locked;
+                    prevBtn.title = locked ? 'Additional ships will unlock soon' : 'Select previous ship';
+                }
+                if (nextBtn) {
+                    nextBtn.disabled = locked;
+                    nextBtn.title = locked ? 'Additional ships will unlock soon' : 'Select next ship';
+                }
+                if (lockNotice) {
+                    lockNotice.style.display = locked ? 'inline' : 'none';
+                }
+
+                if (locked) {
+                    this.playerShip.shipType = 1;
+                    this.playerShip.updateStatsFromLevels();
+                    this.updateHUD();
+                }
+            }
+
             changeShip(direction) {
+                if (!this.shipSelectionEnabled) {
+                    console.info('Ship selection is currently locked to Warbird.');
+                    return;
+                }
+
                 // Change the player's ship type (1-8)
                 this.playerShip.shipType += direction;
                 if (this.playerShip.shipType < 1) this.playerShip.shipType = 8;
@@ -2524,10 +2580,10 @@
                 // Spawn 6 initial power-ups (100% increase from 3)
                 for (let i = 0; i < 6; i++) {
                     const type = powerUpTypes[Math.floor(Math.random() * powerUpTypes.length)];
-                    const x = Math.random() * (this.viewport.worldWidth - 200) + 100;
-                    const y = Math.random() * (this.viewport.worldHeight - 200) + 100;
-
-                    this.powerUps.push(new PowerUp(x, y, type));
+                    const spawnPoint = this.findPowerUpSpawnPoint();
+                    if (spawnPoint) {
+                        this.powerUps.push(new PowerUp(spawnPoint.x, spawnPoint.y, type));
+                    }
                 }
             }
 
@@ -2536,18 +2592,92 @@
                 const type = powerUpTypes[Math.floor(Math.random() * powerUpTypes.length)];
                 console.log(`Spawning power-up: ${type}`); // Debug log
 
-                // Spawn away from player but within reasonable distance
-                const minDistance = 200;
-                const maxDistance = 800;
-                const angle = Math.random() * Math.PI * 2;
-                const distance = minDistance + Math.random() * (maxDistance - minDistance);
+                if (this.powerUps.length >= this.maxPowerUps) {
+                    return;
+                }
 
-                const x = Math.max(50, Math.min(this.viewport.worldWidth - 50,
-                    this.playerShip.pos.x + Math.cos(angle) * distance));
-                const y = Math.max(50, Math.min(this.viewport.worldHeight - 50,
-                    this.playerShip.pos.y + Math.sin(angle) * distance));
+                const spawnPoint = this.findPowerUpSpawnPoint();
+                if (spawnPoint) {
+                    this.powerUps.push(new PowerUp(spawnPoint.x, spawnPoint.y, type));
+                }
+            }
 
-                this.powerUps.push(new PowerUp(x, y, type));
+            findPowerUpSpawnPoint(attempts = 20) {
+                const margin = this.powerUpEdgeMargin || 0;
+                const width = this.viewport.worldWidth - margin * 2;
+                const height = this.viewport.worldHeight - margin * 2;
+                if (width <= 0 || height <= 0) {
+                    return null;
+                }
+
+                let fallbackPoint = null;
+                for (let i = 0; i < attempts; i++) {
+                    const x = margin + Math.random() * width;
+                    const y = margin + Math.random() * height;
+                    fallbackPoint = { x, y };
+
+                    if (!this.isPointFarFromShips(x, y)) {
+                        continue;
+                    }
+
+                    if (!this.isPointFarFromPowerUps(x, y)) {
+                        continue;
+                    }
+
+                    return { x, y };
+                }
+
+                return fallbackPoint;
+            }
+
+            isPointFarFromShips(x, y) {
+                const minDistance = this.powerUpMinShipDistance || 0;
+                if (minDistance <= 0) {
+                    return true;
+                }
+                const minDistSq = minDistance * minDistance;
+
+                const checkShip = (ship) => {
+                    if (!ship) {
+                        return true;
+                    }
+                    const dx = ship.pos.x - x;
+                    const dy = ship.pos.y - y;
+                    return dx * dx + dy * dy >= minDistSq;
+                };
+
+                if (!checkShip(this.playerShip)) {
+                    return false;
+                }
+
+                for (const ship of this.otherPlayers.values()) {
+                    if (!checkShip(ship)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+
+            isPointFarFromPowerUps(x, y) {
+                const minSpacing = this.powerUpMinSpacing || 0;
+                if (minSpacing <= 0) {
+                    return true;
+                }
+                const spacingSq = minSpacing * minSpacing;
+
+                for (const powerUp of this.powerUps) {
+                    if (powerUp.collected) {
+                        continue;
+                    }
+                    const dx = powerUp.pos.x - x;
+                    const dy = powerUp.pos.y - y;
+                    if (dx * dx + dy * dy < spacingSq) {
+                        return false;
+                    }
+                }
+
+                return true;
             }
 
             setupEventListeners() {
@@ -2640,7 +2770,7 @@
                 document.getElementById('thrustLevel').textContent = ship.thrustLevel;
                 document.getElementById('thrustBonus').textContent = Math.floor(ship.thrustLevel * 2);
                 document.getElementById('rotationLevel').textContent = ship.rotationLevel;
-                const rotationBonus = Math.floor(ship.rotationLevel * 33);
+                const rotationBonus = Math.floor(ship.rotationLevel * 10);
                 const rotationText = ship.rotationLevel >= 3 ? `${rotationBonus}% (MAX)` : `${rotationBonus}%`;
                 document.getElementById('rotationBonus').textContent = rotationText;
 

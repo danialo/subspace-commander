@@ -25,3 +25,6 @@ Subspace Commander is a browser-based, real-time space combat demo served from a
 - Enlarged ship and power-up hitboxes for more forgiving collisions.
 - Ensured multiplayer bounty rewards reflect kills while keeping the passive bounty timer intact.
 - Allowed weapon upgrades to continue through all bullet tiers so late-game firepower scales as intended.
+- Temporarily locked ship selection to the Warbird while alternate hulls are tuned.
+- Rotation upgrades grant ~10% turn rate per level for smoother progression.
+- Power-up spawns now distribute across the arena with spacing limits to prevent corner clumping.
