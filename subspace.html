@@ -167,6 +167,112 @@
             color: #ffff00;
             float: right;
         }
+
+        .team-panel {
+            position: fixed;
+            top: 10px;
+            right: 170px;
+            z-index: 1002;
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #0ff;
+            border-radius: 8px;
+            padding: 15px;
+            color: #0ff;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            width: 280px;
+            max-height: 80vh;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .team-panel h3 {
+            margin: 0 0 15px 0;
+            color: #ffff00;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .team-section {
+            margin-bottom: 15px;
+            border: 1px solid #066;
+            border-radius: 5px;
+            padding: 10px;
+        }
+
+        .team-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #044;
+        }
+
+        .team-name {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .team-score {
+            color: #ffff00;
+        }
+
+        .team-member {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 8px;
+            margin: 2px 0;
+            background: rgba(0, 100, 100, 0.2);
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .team-member:hover {
+            background: rgba(0, 150, 150, 0.4);
+        }
+
+        .team-member.is-you {
+            background: rgba(0, 255, 0, 0.2);
+            border: 1px solid #0f0;
+        }
+
+        .team-member.is-ai {
+            color: #aaa;
+            font-style: italic;
+        }
+
+        .member-name {
+            flex: 1;
+        }
+
+        .member-bounty {
+            color: #ffff00;
+            margin-left: 10px;
+        }
+
+        .team-controls {
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 1px solid #044;
+        }
+
+        .team-controls button {
+            width: 100%;
+            padding: 8px;
+            background: #044;
+            color: #0ff;
+            border: 1px solid #0ff;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+        }
+
+        .team-controls button:hover {
+            background: #066;
+        }
     </style>
 </head>
 <body>
@@ -182,6 +288,10 @@
             <div>Repel: <span id="burstCount">0</span></div>
             <div>Warp: <span id="warpStatus">None</span></div>
             <div>Deaths: <span id="deaths">0</span></div>
+            <div id="teamScoresSection" style="margin-top: 10px; border-top: 1px solid #0ff; padding-top: 5px; display: none;">
+                <div style="font-size: 10px; color: #aaa;">TEAM SCORES (F11):</div>
+                <div id="teamScores"></div>
+            </div>
             <div style="margin-top: 10px; border-top: 1px solid #0ff; padding-top: 5px;">
                 <div style="font-size: 10px; color: #aaa;">SHIP & UPGRADES:</div>
                 <div>Ship: <button onclick="window.game.changeShip(-1)" style="background: #0ff; color: #000; border: none; padding: 2px 6px;">◀</button> <span id="shipType">Warbird</span> <button onclick="window.game.changeShip(1)" style="background: #0ff; color: #000; border: none; padding: 2px 6px;">▶</button></div>
@@ -217,7 +327,8 @@
                 <div id="multiplayerStatus" style="font-size: 10px; color: #888; margin-top: 5px;"></div>
             </div>
             <div style="margin-top: 10px; border-top: 1px solid #f80; padding-top: 5px;">
-                <button id="spawnAIBtn" onclick="game.spawnAIShip()" style="background: #000; color: #f80; border: 1px solid #f80; padding: 5px 10px; font-family: inherit; font-size: 12px; cursor: pointer;">SPAWN AI BOT</button>
+                <button id="spawnAIBtn" onclick="game.spawnAIShip()" style="background: #000; color: #f80; border: 1px solid #f80; padding: 5px 10px; font-family: inherit; font-size: 12px; cursor: pointer;">LOCAL AI</button>
+                <button id="spawnServerAIBtn" onclick="game.spawnServerAI()" style="background: #000; color: #0ff; border: 1px solid #0ff; padding: 5px 10px; font-family: inherit; font-size: 12px; cursor: pointer; margin-left: 5px; display: none;">SERVER AI</button>
                 <div id="aiStatus" style="font-size: 10px; color: #888; margin-top: 5px;"></div>
             </div>
         </div>
@@ -303,6 +414,22 @@
 
             <button id="spawnPowerUpsBtn" style="width: 100%; padding: 6px; margin-top: 6px; background: #044; color: #0ff; border: 1px solid #0ff; cursor: pointer;">Spawn Selected Power-Ups</button>
             <button id="clearPowerUpsBtn" style="width: 100%; padding: 6px; margin-top: 6px; background: #400; color: #f88; border: 1px solid #f88; cursor: pointer;">Clear Nearby Power-Ups</button>
+        </div>
+
+        <!-- Team Management Panel (F11 to toggle) -->
+        <div class="team-panel" id="teamPanel">
+            <h3>👥 TEAMS (F11)</h3>
+            <div id="teamList"></div>
+            <div class="team-controls">
+                <label style="display: flex; align-items: center; gap: 5px; margin-bottom: 8px;">
+                    <input type="checkbox" id="autoRebalanceCheckbox" checked>
+                    Auto-Rebalance (15 min)
+                </label>
+                <button id="createTeamBtn">+ Create Team</button>
+            </div>
+            <div style="text-align: center; margin-top: 10px; font-size: 10px; color: #888;">
+                Click player to move between teams<br>F11 to toggle panel
+            </div>
         </div>
 
         <!-- Power-up messages container -->
@@ -1078,7 +1205,20 @@
                 ctx.imageSmoothingEnabled = true;
 
                 // Draw bullets
-                this.bullets.forEach(bullet => bullet.draw(ctx, viewport));
+                this.bullets.forEach(bullet => {
+                    if (bullet.draw) {
+                        bullet.draw(ctx, viewport);
+                    } else if (bullet.pos) {
+                        // Simple bullet object (from server AI)
+                        const screenPos = viewport.worldToScreen(bullet.pos.x, bullet.pos.y);
+                        ctx.save();
+                        ctx.fillStyle = this.teamColor || '#ff0000';
+                        ctx.beginPath();
+                        ctx.arc(screenPos.x, screenPos.y, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                });
             }
         }
 
@@ -1475,7 +1615,13 @@
                     const steering = this.getSteeringToward(powerUp.pos.x, powerUp.pos.y);
                     input.left = steering.turnLeft;
                     input.right = steering.turnRight;
-                    input.thrust = steering.shouldThrust;
+
+                    // Stop thrusting when very close to avoid overshooting
+                    if (steering.distance < 50) {
+                        input.thrust = false;
+                    } else {
+                        input.thrust = steering.shouldThrust;
+                    }
 
                     // Boost if power-up is far and we have energy
                     if (steering.distance > 300 && this.ship.energy > 400) {
@@ -1962,7 +2108,7 @@
                 );
 
                 const pickupRadius = (this.size + ship.size) / 2;
-                return distance < pickupRadius * 1.1; // Expand ship + power-up hitbox ~10%
+                return distance < pickupRadius * 1.5; // Generous pickup radius
             }
 
             applyEffect(ship) {
@@ -2907,11 +3053,21 @@
                     });
                 }
 
-                // Draw AI ships (orange/red color)
+                // Draw local AI ships (orange/red color)
                 if (game.aiShips) {
                     game.aiShips.forEach(ai => {
                         if (ai.ship && ai.ship.pos && ai.ship.alive) {
                             this.drawPlayer(ai.ship.pos.x, ai.ship.pos.y, '#ff6600', false);
+                        }
+                    });
+                }
+
+                // Draw server AI ships (team colored)
+                if (game.serverAIBots) {
+                    game.serverAIBots.forEach(bot => {
+                        if (bot.ship && bot.ship.pos) {
+                            const color = game.getTeamColor(bot.teamId) || '#ff6600';
+                            this.drawPlayer(bot.ship.pos.x, bot.ship.pos.y, color, false);
                         }
                     });
                 }
@@ -2988,9 +3144,20 @@
                 this.isMultiplayer = false;
                 this.playerId = null;
                 this.otherPlayers = new Map();
+                this.serverAIBots = new Map(); // Server-controlled AI bots
                 this.ws = null;
                 this.lastDamageSource = null;
                 this.shipSelectionEnabled = true;
+                this.playerName = this.loadPlayerName();
+                this.playerNames = new Map(); // playerId -> name
+                this.teamPreference = this.loadTeamPreference();
+
+                // Team state
+                this.teamId = null;
+                this.teams = []; // Array of team objects
+                this.playerTeams = new Map(); // playerId -> teamId
+                this.autoRebalanceEnabled = true;
+                this.teamMenuOpen = false;
 
                 // Viewport for camera system
                 this.viewport = new Viewport(this.canvas.width, this.canvas.height);
@@ -3086,13 +3253,14 @@
                 statusEl.textContent = 'Connecting...';
                 btnEl.disabled = true;
 
-                this.ws = new WebSocket('wss://subspace.skunkskeptic.dev:8443');
+                this.ws = new WebSocket('wss://172.239.66.45:8443');
                 this.isMultiplayer = true;
 
                 this.ws.onopen = () => {
                     console.log('Connected to multiplayer server');
-                    statusEl.textContent = 'Connected! Waiting for players...';
+                    statusEl.textContent = 'Connected! Waiting for init...';
                     btnEl.textContent = 'CONNECTED';
+                    // Server reads cookies from upgrade request — no setName/setTeam needed
                 };
 
                 this.ws.onmessage = (event) => {
@@ -3100,7 +3268,18 @@
                     this.handleMultiplayerMessage(data);
 
                     if (data.type === 'init') {
-                        statusEl.textContent = `Connected as ${data.playerId}`;
+                        // Store session token from server
+                        if (data.sessionToken) {
+                            this.setCookie('subspace_session', data.sessionToken, 30);
+                        }
+                        // Use server-assigned name (authoritative)
+                        if (data.playerName) {
+                            this.playerName = data.playerName;
+                        }
+                        statusEl.textContent = `Connected as ${this.playerName}`;
+                        // Show server AI button when connected
+                        const serverAIBtn = document.getElementById('spawnServerAIBtn');
+                        if (serverAIBtn) serverAIBtn.style.display = 'inline-block';
                     }
                 };
 
@@ -3108,12 +3287,17 @@
                     console.log('Disconnected from multiplayer server');
                     this.isMultiplayer = false;
                     this.otherPlayers.clear();
+                    this.serverAIBots.clear();
                     this.playerBounties.clear();
+                    this.playerNames.clear();
                     this.playerId = null;
                     this.updateLocalBounty(false);
                     statusEl.textContent = 'Disconnected';
                     btnEl.textContent = 'JOIN MULTIPLAYER';
                     btnEl.disabled = false;
+                    // Hide server AI button when disconnected
+                    const serverAIBtn = document.getElementById('spawnServerAIBtn');
+                    if (serverAIBtn) serverAIBtn.style.display = 'none';
                 };
 
                 this.ws.onerror = (error) => {
@@ -3129,6 +3313,37 @@
                         this.playerId = data.playerId;
                         if (typeof data.shipSelectionEnabled === 'boolean') {
                             this.shipSelectionEnabled = data.shipSelectionEnabled;
+                        }
+                        // Team data
+                        console.log('[TEAM] Init received - teamId:', data.teamId, 'teams:', data.teams);
+                        if (data.teamId) {
+                            this.teamId = data.teamId;
+                        }
+                        if (data.teams) {
+                            this.teams = data.teams;
+                            this.updateTeamMappings();
+                            console.log('[TEAM] Teams loaded:', this.teams.length, 'teams');
+                        }
+                        if (typeof data.autoRebalanceEnabled === 'boolean') {
+                            this.autoRebalanceEnabled = data.autoRebalanceEnabled;
+                        }
+                        // Load server AI bots
+                        if (data.aiBots && Array.isArray(data.aiBots)) {
+                            this.serverAIBots.clear();
+                            for (const bot of data.aiBots) {
+                                const ship = new Ship(bot.x, bot.y, false, 1);
+                                ship.angle = bot.angle || 0;
+                                ship.vel.x = bot.vx || 0;
+                                ship.vel.y = bot.vy || 0;
+                                this.serverAIBots.set(bot.id, {
+                                    id: bot.id,
+                                    name: bot.name,
+                                    ship,
+                                    bounty: bot.bounty || 50,
+                                    teamId: bot.teamId
+                                });
+                            }
+                            console.log(`[AI] Loaded ${data.aiBots.length} server AI bots`);
                         }
                         this.playerBounties.delete('local');
                         this.setPlayerBounty(this.playerId, this.powerUpsCollected);
@@ -3153,6 +3368,14 @@
                                 this.otherPlayers.set(player.id, new Ship(player.x, player.y, false, shipType));
                                 const existingBounty = Number.isFinite(player.bounty) ? player.bounty : 0;
                                 this.setPlayerBounty(player.id, existingBounty);
+                                // Store player name if provided
+                                if (player.name) {
+                                    this.playerNames.set(player.id, player.name);
+                                }
+                                // Store player team if provided
+                                if (player.teamId) {
+                                    this.playerTeams.set(player.id, player.teamId);
+                                }
                                 if (player.warpBeacon && Number.isFinite(player.warpBeacon.x) && Number.isFinite(player.warpBeacon.y)) {
                                     const expiresAt = Number(player.warpBeacon.expiresAt);
                                     this.setWarpBeaconForPlayer(player.id, {
@@ -3202,14 +3425,124 @@
                             this.otherPlayers.set(data.player.id, new Ship(data.player.x, data.player.y, false, shipType));
                             const joinedBounty = Number.isFinite(data.player.bounty) ? data.player.bounty : 0;
                             this.setPlayerBounty(data.player.id, joinedBounty);
+                            if (data.player.name) {
+                                this.playerNames.set(data.player.id, data.player.name);
+                            }
                         }
                         break;
 
                     case 'playerLeft':
                         this.otherPlayers.delete(data.playerId);
                         this.playerBounties.delete(data.playerId);
+                        this.playerNames.delete(data.playerId);
+                        this.playerTeams.delete(data.playerId);
                         if (data.playerId) {
                             this.clearWarpBeacon(data.playerId, { announce: false });
+                        }
+                        break;
+
+                    case 'nameUpdate':
+                        // Server broadcast another player's name
+                        if (data.playerId && data.name && data.playerId !== this.playerId) {
+                            this.playerNames.set(data.playerId, data.name);
+                        }
+                        break;
+
+                    case 'teamsUpdate':
+                        // Server broadcast team changes
+                        if (data.teams) {
+                            this.teams = data.teams;
+                            this.updateTeamMappings();
+                        }
+                        if (typeof data.autoRebalanceEnabled === 'boolean') {
+                            this.autoRebalanceEnabled = data.autoRebalanceEnabled;
+                        }
+                        // Update team menu if open
+                        if (this.teamMenuOpen) {
+                            this.renderTeamMenu();
+                        }
+                        break;
+
+                    case 'aiJoined':
+                        // Server spawned a new AI bot
+                        if (data.bot) {
+                            const bot = data.bot;
+                            const ship = new Ship(bot.x, bot.y, false, 1);
+                            ship.angle = bot.angle || 0;
+                            this.serverAIBots.set(bot.id, {
+                                id: bot.id,
+                                name: bot.name,
+                                ship,
+                                bounty: bot.bounty || 50,
+                                teamId: bot.teamId
+                            });
+                            console.log(`[AI] Server AI joined: ${bot.name} (${bot.id})`);
+                        }
+                        break;
+
+                    case 'aiUpdates':
+                        // Batch update of all server AI positions
+                        if (data.bots && Array.isArray(data.bots)) {
+                            for (const update of data.bots) {
+                                const bot = this.serverAIBots.get(update.id);
+                                if (bot && bot.ship) {
+                                    bot.ship.pos.x = update.x;
+                                    bot.ship.pos.y = update.y;
+                                    bot.ship.angle = update.angle;
+                                    bot.ship.vel.x = update.vx || 0;
+                                    bot.ship.vel.y = update.vy || 0;
+                                    bot.ship.energy = update.energy;
+                                } else if (!bot) {
+                                    console.log(`[AI] Got update for unknown bot: ${update.id}`);
+                                }
+                            }
+                        }
+                        break;
+
+                    case 'aiBullet':
+                        // Server AI fired a bullet
+                        if (data.botId) {
+                            const bot = this.serverAIBots.get(data.botId);
+                            if (bot && bot.ship) {
+                                // Create bullet on the AI ship
+                                const bullet = {
+                                    pos: { x: data.x, y: data.y },
+                                    vel: { x: data.vx, y: data.vy },
+                                    weaponLevel: data.weaponLevel || 0,
+                                    isServerAI: true
+                                };
+                                bot.ship.bullets = bot.ship.bullets || [];
+                                bot.ship.bullets.push(bullet);
+                            }
+                        }
+                        break;
+
+                    case 'aiLeft':
+                        // Server AI bot left/died
+                        if (data.botId) {
+                            this.serverAIBots.delete(data.botId);
+                            console.log(`[AI] Server AI left: ${data.botId}`);
+                        }
+                        break;
+
+                    case 'aiKilled':
+                        // Server AI bot was killed
+                        if (data.botId) {
+                            const bot = this.serverAIBots.get(data.botId);
+                            if (bot && bot.ship) {
+                                bot.ship.alive = false;
+                                // Create explosion effect
+                                this.burstEffects = this.burstEffects || [];
+                                this.burstEffects.push({
+                                    x: bot.ship.pos.x,
+                                    y: bot.ship.pos.y,
+                                    radius: 0,
+                                    maxRadius: 80,
+                                    lifetime: 0.5,
+                                    maxLifetime: 0.5
+                                });
+                                console.log(`[AI] Server AI killed: ${data.botId} by ${data.killerId}`);
+                            }
                         }
                         break;
 
@@ -3474,6 +3807,7 @@
                     case 'playerDisconnected':
                         this.otherPlayers.delete(data.id);
                         this.playerBounties.delete(data.id);
+                        this.playerNames.delete(data.id);
                         if (data.id) {
                             this.clearWarpBeacon(data.id, { announce: false });
                         }
@@ -3638,7 +3972,7 @@
                 });
             }
 
-            damageAIShip(ai, bullet) {
+            damageAIShip(ai, bullet, sourceAi = null) {
                 const ship = ai.ship;
                 if (!ship || !ship.alive) return;
 
@@ -3657,13 +3991,19 @@
                     ship.alive = false;
                     ship.die();
 
-                    // Reward player for killing AI - gain the AI's bounty
                     const aiBounty = ai.bounty || 0;
-                    this.powerUpsCollected += aiBounty;
-                    this.updateLocalBounty();
 
-                    console.log(`AI ship "${ai.name}" destroyed! Player gains bounty: ${aiBounty}`);
-                    this.showKillMessage(`You killed ${ai.name}[${aiBounty}]`);
+                    // Only reward player if they made the kill (not AI vs AI)
+                    if (!sourceAi) {
+                        this.powerUpsCollected += aiBounty;
+                        this.updateLocalBounty();
+                        console.log(`AI ship "${ai.name}" destroyed! Player gains bounty: ${aiBounty}`);
+                        this.showKillMessage(`You killed ${ai.name}[${aiBounty}]`);
+                    } else {
+                        // AI vs AI kill - attacker gains bounty
+                        sourceAi.bounty += aiBounty;
+                        console.log(`AI ship "${ai.name}" destroyed by ${sourceAi.name}! ${sourceAi.name} gains bounty: ${aiBounty}`);
+                    }
 
                     // Respawn AI after delay
                     console.log(`[AI DEBUG] Before respawn timer (bullet) - aiShips.length: ${this.aiShips.length}, ai.id: ${ai.id}`);
@@ -3747,6 +4087,29 @@
                 const payload = {
                     type: 'playerDamage',
                     targetId: playerId,
+                    attackerId: this.playerId,
+                    bulletLevel: bullet?.weaponLevel ?? bullet?.upgradeLevel ?? 0
+                };
+
+                this.sendMultiplayerMessage(payload);
+            }
+
+            sendAIDamage(botId, bullet) {
+                if (!this.isMultiplayer) {
+                    return;
+                }
+
+                const bot = this.serverAIBots.get(botId);
+                if (bot && bot.ship && this.isInSafeZone(bot.ship.pos.x, bot.ship.pos.y)) {
+                    return;
+                }
+                if (this.safeZone && this.isInSafeZone(this.playerShip.pos.x, this.playerShip.pos.y)) {
+                    return;
+                }
+
+                const payload = {
+                    type: 'aiDamage',
+                    targetId: botId,
                     attackerId: this.playerId,
                     bulletLevel: bullet?.weaponLevel ?? bullet?.upgradeLevel ?? 0
                 };
@@ -3875,20 +4238,49 @@
                 return `${victimLabel} was destroyed.`;
             }
 
+            setCookie(name, value, days) {
+                const expires = new Date(Date.now() + days * 864e5).toUTCString();
+                document.cookie = name + '=' + encodeURIComponent(value) +
+                    '; expires=' + expires + '; path=/; SameSite=Lax';
+            }
+
+            loadPlayerName() {
+                // Cookie only — server is authoritative, this is just initial display
+                const cookie = document.cookie.split('; ').find(row => row.startsWith('subspace_username='));
+                if (cookie) {
+                    const name = decodeURIComponent(cookie.split('=')[1]);
+                    if (name && name.trim().length >= 2) {
+                        return name.trim().substring(0, 16);
+                    }
+                }
+                return 'Pilot';
+            }
+
+            loadTeamPreference() {
+                // Cookie only — server handles assignment
+                const cookie = document.cookie.split('; ').find(row => row.startsWith('subspace_team='));
+                if (cookie) {
+                    const team = decodeURIComponent(cookie.split('=')[1]);
+                    if (team) return team;
+                }
+                return 'auto';
+            }
+
             resolvePlayerName(playerId) {
                 if (this.isLocalPlayer(playerId)) {
-                    return 'You';
+                    return this.playerName || 'You';
                 }
 
-                if (this.otherPlayers.has(playerId)) {
-                    return `Pilot ${playerId}`;
+                // Check if we have a name for this player
+                if (this.playerNames.has(playerId)) {
+                    return this.playerNames.get(playerId);
                 }
 
                 if (!playerId || playerId === 'local') {
                     return 'Unknown';
                 }
 
-                return `Pilot ${playerId}`;
+                return `Pilot ${playerId.substring(0, 4)}`;
             }
 
             isLocalPlayer(playerId) {
@@ -3896,6 +4288,143 @@
                     return playerId === null || playerId === undefined || playerId === 'local';
                 }
                 return playerId === this.playerId;
+            }
+
+            // Team-related functions
+            updateTeamMappings() {
+                this.playerTeams.clear();
+                for (const team of this.teams) {
+                    for (const member of team.members) {
+                        this.playerTeams.set(member.id, team.id);
+                    }
+                }
+                // Update our own teamId
+                if (this.playerId && this.playerTeams.has(this.playerId)) {
+                    this.teamId = this.playerTeams.get(this.playerId);
+                }
+            }
+
+            getTeamForPlayer(playerId) {
+                const teamId = this.playerTeams.get(playerId);
+                if (teamId) {
+                    return this.teams.find(t => t.id === teamId);
+                }
+                return null;
+            }
+
+            getTeamColor(playerId) {
+                const team = this.getTeamForPlayer(playerId);
+                return team ? team.color : '#00aaff'; // Default blue
+            }
+
+            isTeammate(playerId) {
+                if (!this.teamId) return false;
+                const otherTeamId = this.playerTeams.get(playerId);
+                return otherTeamId === this.teamId;
+            }
+
+            // Team menu functions
+            toggleTeamMenu() {
+                this.teamMenuOpen = !this.teamMenuOpen;
+                const panel = document.getElementById('teamPanel');
+                if (panel) {
+                    panel.style.display = this.teamMenuOpen ? 'block' : 'none';
+                    if (this.teamMenuOpen) {
+                        this.renderTeamMenu();
+                        this.setupTeamMenuListeners();
+                    }
+                }
+            }
+
+            renderTeamMenu() {
+                const teamList = document.getElementById('teamList');
+                if (!teamList) return;
+
+                let html = '';
+                for (const team of this.teams) {
+                    html += `<div class="team-section" style="border-color: ${team.color}40;">`;
+                    html += `<div class="team-header">`;
+                    html += `<span class="team-name" style="color: ${team.color}">${team.name}</span>`;
+                    html += `<span class="team-score">Score: ${team.score}</span>`;
+                    html += `</div>`;
+
+                    if (team.members.length === 0) {
+                        html += `<div style="color: #666; font-style: italic; padding: 5px;">No members</div>`;
+                    } else {
+                        for (const member of team.members) {
+                            const isYou = member.id === this.playerId;
+                            const isAI = member.isAI;
+                            let classes = 'team-member';
+                            if (isYou) classes += ' is-you';
+                            if (isAI) classes += ' is-ai';
+
+                            html += `<div class="${classes}" data-player-id="${member.id}" data-current-team="${team.id}">`;
+                            html += `<span class="member-name">${member.name}${isYou ? ' (You)' : ''}${isAI ? ' [AI]' : ''}</span>`;
+                            html += `<span class="member-bounty">[${member.bounty}]</span>`;
+                            html += `</div>`;
+                        }
+                    }
+                    html += `</div>`;
+                }
+
+                if (this.teams.length === 0) {
+                    html = '<div style="text-align: center; color: #666;">No teams yet</div>';
+                }
+
+                teamList.innerHTML = html;
+            }
+
+            setupTeamMenuListeners() {
+                const teamList = document.getElementById('teamList');
+                const autoRebalanceCheckbox = document.getElementById('autoRebalanceCheckbox');
+                const createTeamBtn = document.getElementById('createTeamBtn');
+
+                if (autoRebalanceCheckbox) {
+                    autoRebalanceCheckbox.checked = this.autoRebalanceEnabled;
+                    autoRebalanceCheckbox.onchange = () => {
+                        if (this.isMultiplayer && this.ws) {
+                            this.sendMultiplayerMessage({
+                                type: 'setAutoRebalance',
+                                enabled: autoRebalanceCheckbox.checked
+                            });
+                        }
+                    };
+                }
+
+                if (createTeamBtn) {
+                    createTeamBtn.onclick = () => {
+                        console.log('[TEAM] Create team clicked, isMultiplayer:', this.isMultiplayer, 'ws:', !!this.ws);
+                        if (this.isMultiplayer && this.ws && this.ws.readyState === WebSocket.OPEN) {
+                            this.sendMultiplayerMessage({ type: 'createTeam' });
+                        } else {
+                            alert('Join multiplayer first to create teams');
+                        }
+                    };
+                }
+
+                if (teamList) {
+                    teamList.onclick = (e) => {
+                        const memberEl = e.target.closest('.team-member');
+                        if (!memberEl) return;
+
+                        const playerId = memberEl.dataset.playerId;
+                        const currentTeamId = parseInt(memberEl.dataset.currentTeam);
+
+                        // Find next team to move to
+                        const teamIds = this.teams.map(t => t.id);
+                        const currentIndex = teamIds.indexOf(currentTeamId);
+                        const nextIndex = (currentIndex + 1) % teamIds.length;
+                        const nextTeamId = teamIds[nextIndex];
+
+                        if (nextTeamId !== currentTeamId && this.isMultiplayer && this.ws) {
+                            this.sendMultiplayerMessage({
+                                type: 'setTeam',
+                                targetPlayerId: playerId,
+                                teamId: nextTeamId
+                            });
+                        }
+                    };
+                }
             }
 
             setPlayerBounty(playerId, bounty) {
@@ -4060,6 +4589,11 @@
 
                 // Damage other multiplayer players
                 for (const [playerId, otherPlayer] of this.otherPlayers) {
+                    // Skip teammates (no friendly fire)
+                    if (this.isTeammate(playerId)) {
+                        continue;
+                    }
+
                     const dx = otherPlayer.pos.x - x;
                     const dy = otherPlayer.pos.y - y;
                     const distance = Math.sqrt(dx * dx + dy * dy);
@@ -4438,6 +4972,18 @@
                 return ai;
             }
 
+            spawnServerAI(count = 1) {
+                console.log(`[AI] spawnServerAI called, isMultiplayer: ${this.isMultiplayer}, ws: ${!!this.ws}, readyState: ${this.ws ? this.ws.readyState : 'N/A'}`);
+                if (!this.isMultiplayer || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
+                    alert('Join multiplayer first to spawn server AI');
+                    return;
+                }
+                const msg = { type: 'spawnAI', count };
+                console.log(`[AI] Sending:`, msg);
+                this.sendMultiplayerMessage(msg);
+                console.log(`[AI] Requested ${count} server AI bot(s)`);
+            }
+
             getRandomBotName() {
                 // 90s SubSpace-authentic toxic name pool
                 const namePool = [
@@ -4536,6 +5082,12 @@
                 if (this.keys['F12']) {
                     this.toggleConfigPanel();
                     this.keys['F12'] = false; // Prevent repeated toggles
+                }
+
+                // Handle F11 for team panel
+                if (this.keys['F11']) {
+                    this.toggleTeamMenu();
+                    this.keys['F11'] = false; // Prevent repeated toggles
                 }
             }
 
@@ -4938,9 +5490,32 @@
                 const rotationText = formatPercentDisplay(rotationBonus, ship.rotationLevel >= UPGRADE_LIMITS.rotationLevel);
                 document.getElementById('rotationBonus').textContent = rotationText;
 
+                // Team scores
+                this.updateTeamScoresDisplay();
+
                 // Energy bar
                 const energyFill = document.getElementById('energyFill');
                 energyFill.style.width = (ship.energy / ship.maxEnergy * 100) + '%';
+            }
+
+            updateTeamScoresDisplay() {
+                const section = document.getElementById('teamScoresSection');
+                const scoresEl = document.getElementById('teamScores');
+                if (!section || !scoresEl) return;
+
+                if (this.teams.length === 0) {
+                    section.style.display = 'none';
+                    return;
+                }
+
+                section.style.display = 'block';
+                let html = '';
+                for (const team of this.teams) {
+                    const isMyTeam = team.id === this.teamId;
+                    const marker = isMyTeam ? ' ◀' : '';
+                    html += `<div style="color: ${team.color}">${team.name}: ${team.score}${marker}</div>`;
+                }
+                scoresEl.innerHTML = html;
             }
 
             generateEntityId(prefix = 'ent') {
@@ -4990,17 +5565,38 @@
 
                 if (this.playerShip && this.viewport.isVisible(this.playerShip)) {
                     this.playerShip.draw(this.ctx, this.viewport);
+
+                    // Draw local player name[bounty] to the right of ship
+                    const screenPos = this.viewport.worldToScreen(this.playerShip.pos.x, this.playerShip.pos.y);
+                    const bounty = this.powerUpsCollected;
+                    this.ctx.save();
+                    this.ctx.font = '14px "Courier New", monospace';
+                    this.ctx.textAlign = 'left';
+                    this.ctx.fillStyle = '#00ff00'; // Green for local player
+                    this.ctx.fillText(`${this.playerName}[${bounty}]`, screenPos.x + 25, screenPos.y + 4);
+                    this.ctx.restore();
                 }
 
                 if (this.isMultiplayer) {
-                    for (const player of this.otherPlayers.values()) {
+                    for (const [playerId, player] of this.otherPlayers.entries()) {
                         if (player && this.viewport.isVisible(player)) {
                             player.draw(this.ctx, this.viewport);
+
+                            // Draw player name[bounty] to the right of ship (same as AI)
+                            const screenPos = this.viewport.worldToScreen(player.pos.x, player.pos.y);
+                            const name = this.playerNames.get(playerId) || `Pilot ${playerId.substring(0, 4)}`;
+                            const bounty = this.getPlayerBounty(playerId) ?? '?';
+                            this.ctx.save();
+                            this.ctx.font = '14px "Courier New", monospace';
+                            this.ctx.textAlign = 'left';
+                            this.ctx.fillStyle = '#00ffff'; // Cyan for other players (vs white for AI)
+                            this.ctx.fillText(`${name}[${bounty}]`, screenPos.x + 25, screenPos.y + 4);
+                            this.ctx.restore();
                         }
                     }
                 }
 
-                // Draw AI ships
+                // Draw local AI ships
                 for (const ai of this.aiShips) {
                     if (ai.ship && ai.ship.alive && this.viewport.isVisible(ai.ship)) {
                         ai.ship.draw(this.ctx, this.viewport);
@@ -5013,6 +5609,40 @@
                         this.ctx.fillStyle = '#ffffff';
                         this.ctx.fillText(`${ai.name}[${ai.bounty}]`, screenPos.x + 25, screenPos.y + 4);
                         this.ctx.restore();
+                    }
+                }
+
+                // Draw server AI bots (multiplayer)
+                for (const [id, bot] of this.serverAIBots) {
+                    if (bot.ship && bot.ship.alive !== false && this.viewport.isVisible(bot.ship)) {
+                        // Get team color for server AI
+                        const teamColor = this.getTeamColor(bot.teamId) || '#ff6600';
+                        bot.ship.teamColor = teamColor;
+                        bot.ship.draw(this.ctx, this.viewport);
+
+                        // Draw AI name[bounty] to the right of ship
+                        const screenPos = this.viewport.worldToScreen(bot.ship.pos.x, bot.ship.pos.y);
+                        this.ctx.save();
+                        this.ctx.font = '14px "Courier New", monospace';
+                        this.ctx.textAlign = 'left';
+                        this.ctx.fillStyle = teamColor;
+                        this.ctx.fillText(`${bot.name}[${bot.bounty}]`, screenPos.x + 25, screenPos.y + 4);
+                        this.ctx.restore();
+
+                        // Draw server AI bullets
+                        if (bot.ship.bullets) {
+                            for (const bullet of bot.ship.bullets) {
+                                if (bullet.pos && this.viewport.isVisible(bullet)) {
+                                    const screenBullet = this.viewport.worldToScreen(bullet.pos.x, bullet.pos.y);
+                                    this.ctx.save();
+                                    this.ctx.fillStyle = teamColor;
+                                    this.ctx.beginPath();
+                                    this.ctx.arc(screenBullet.x, screenBullet.y, 3, 0, Math.PI * 2);
+                                    this.ctx.fill();
+                                    this.ctx.restore();
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -5448,10 +6078,34 @@
                 for (const ship of this.otherPlayers.values()) {
                     processBullets(ship);
                 }
-                // Process AI ship bullets
+                // Process local AI ship bullets
                 for (const ai of this.aiShips) {
                     if (ai.ship) {
                         processBullets(ai.ship);
+                    }
+                }
+                // Process server AI ship bullets
+                for (const [id, bot] of this.serverAIBots) {
+                    if (bot.ship && bot.ship.bullets) {
+                        // Update bullet positions
+                        for (let i = bot.ship.bullets.length - 1; i >= 0; i--) {
+                            const bullet = bot.ship.bullets[i];
+                            bullet.pos.x += bullet.vel.x * deltaTime;
+                            bullet.pos.y += bullet.vel.y * deltaTime;
+
+                            // Remove if out of bounds
+                            if (bullet.pos.x < 0 || bullet.pos.x > WORLD_WIDTH ||
+                                bullet.pos.y < 0 || bullet.pos.y > WORLD_HEIGHT) {
+                                bot.ship.bullets.splice(i, 1);
+                                continue;
+                            }
+
+                            // Check collision with player
+                            if (this.checkBulletPlayerCollision(bullet, this.playerShip)) {
+                                this.damagePlayer(bullet.weaponLevel || 0, id);
+                                bot.ship.bullets.splice(i, 1);
+                            }
+                        }
                     }
                 }
             }
@@ -5771,6 +6425,10 @@
                                 if (!otherPlayer) {
                                     continue;
                                 }
+                                // Skip teammates (no friendly fire)
+                                if (isLocalBullet && this.isTeammate(playerId)) {
+                                    continue;
+                                }
                                 if (this.checkBulletPlayerCollision(bullet, otherPlayer)) {
                                     this.handleBulletSelfDamage(bullet, otherPlayer);
                                     this.sendPlayerDamage(playerId, bullet);
@@ -5781,12 +6439,25 @@
 
                             // Check player bullets hitting AI ships
                             if (isLocalBullet) {
+                                let hitAI = false;
                                 for (const ai of this.aiShips) {
                                     if (!ai.ship || !ai.ship.alive) continue;
                                     if (this.checkBulletPlayerCollision(bullet, ai.ship)) {
                                         this.damageAIShip(ai, bullet);
                                         ship.bullets.splice(i, 1);
+                                        hitAI = true;
                                         break;
+                                    }
+                                }
+                                // Check server AI bots
+                                if (!hitAI) {
+                                    for (const [botId, bot] of this.serverAIBots) {
+                                        if (!bot.ship || bot.ship.alive === false) continue;
+                                        if (this.checkBulletPlayerCollision(bullet, bot.ship)) {
+                                            this.sendAIDamage(botId, bullet);
+                                            ship.bullets.splice(i, 1);
+                                            break;
+                                        }
                                     }
                                 }
                             }
@@ -5811,7 +6482,7 @@
                             for (const otherAi of this.aiShips) {
                                 if (otherAi === ai || !otherAi.ship || !otherAi.ship.alive) continue;
                                 if (this.checkBulletPlayerCollision(bullet, otherAi.ship)) {
-                                    this.damageAIShip(otherAi, bullet);
+                                    this.damageAIShip(otherAi, bullet, ai); // Pass attacking AI
                                     ai.ship.bullets.splice(i, 1);
                                     break;
                                 }
@@ -5945,6 +6616,15 @@
                 requestAnimationFrame((time) => this.gameLoop(time));
             }
         }
+
+        // Redirect to login if no name cookie
+        (function() {
+            const hasName = document.cookie.split('; ').some(c => c.startsWith('subspace_username='));
+            if (!hasName) {
+                window.location.href = 'index.html';
+                return;
+            }
+        })();
 
         // Start the game
         window.addEventListener('load', () => {

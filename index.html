@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subspace Commander</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #000;
+            color: #0ff;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(45deg, #001122 0%, #002244 50%, #001122 100%);
+        }
+
+        .login-container {
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #0ff;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        h1 {
+            color: #0ff;
+            text-shadow: 0 0 10px #0ff;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #0ff;
+            text-align: left;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            background: #111;
+            border: 2px solid #0ff;
+            border-radius: 5px;
+            color: #0ff;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            outline: none;
+            transition: box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus {
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        input[type="text"]::placeholder {
+            color: #555;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            background: #111;
+            border: 2px solid #0ff;
+            border-radius: 5px;
+            color: #0ff;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        select:focus {
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        .play-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(180deg, #0ff 0%, #088 100%);
+            border: none;
+            border-radius: 5px;
+            color: #000;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .play-btn:hover {
+            background: linear-gradient(180deg, #5ff 0%, #0aa 100%);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+        }
+
+        .play-btn:active {
+            transform: scale(0.98);
+        }
+
+        .error-msg {
+            color: #f55;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .help-text {
+            font-size: 11px;
+            color: #666;
+            margin-top: 5px;
+            text-align: left;
+        }
+
+        .credits {
+            margin-top: 30px;
+            color: #555;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h1>SUBSPACE COMMANDER</h1>
+        <p class="subtitle">Enter the arena</p>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">PILOT NAME</label>
+                <input type="text" id="username" name="username"
+                       placeholder="Enter your callsign..."
+                       maxlength="16"
+                       autocomplete="off"
+                       autofocus>
+                <p class="error-msg" id="errorMsg">Name required (2-16 characters)</p>
+            </div>
+
+            <div class="form-group">
+                <label for="teamPref">TEAM PREFERENCE</label>
+                <select id="teamPref" name="teamPref">
+                    <option value="auto">Auto-assign (join smallest team)</option>
+                    <option value="1">Blue Team</option>
+                    <option value="2">Red Team</option>
+                </select>
+                <p class="help-text">Press F11 in-game to manage teams</p>
+            </div>
+
+            <button type="submit" class="play-btn">LAUNCH</button>
+        </form>
+
+        <p class="credits">
+            * * * * *<br>
+            Disclaimer: This project was vibe coded with Claude Code.
+        </p>
+    </div>
+
+    <script>
+        // Cookie helpers
+        function setCookie(name, value, days) {
+            const expires = new Date(Date.now() + days * 864e5).toUTCString();
+            document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires + '; path=/; SameSite=Lax';
+        }
+
+        function getCookie(name) {
+            const value = document.cookie.split('; ').find(row => row.startsWith(name + '='));
+            return value ? decodeURIComponent(value.split('=')[1]) : null;
+        }
+
+        // Load saved username
+        const savedName = getCookie('subspace_username');
+        if (savedName) {
+            document.getElementById('username').value = savedName;
+        }
+
+        // Load saved team preference
+        const savedTeam = getCookie('subspace_team');
+        if (savedTeam) {
+            document.getElementById('teamPref').value = savedTeam;
+        }
+
+        // Form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const teamPref = document.getElementById('teamPref').value;
+            const errorMsg = document.getElementById('errorMsg');
+
+            if (username.length < 2 || username.length > 16) {
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            errorMsg.style.display = 'none';
+
+            // Save to cookies (30 days) — server reads these on WebSocket connect
+            setCookie('subspace_username', username, 30);
+            setCookie('subspace_team', teamPref, 30);
+
+            // Navigate to game — no URL params, identity is cookie-based
+            window.location.href = 'subspace.html';
+        });
+
+        // Hide error on input
+        document.getElementById('username').addEventListener('input', function() {
+            document.getElementById('errorMsg').style.display = 'none';
+        });
+    </script>
+</body>
+</html>

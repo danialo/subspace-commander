@@ -8,6 +8,7 @@
 - [ ] Fine-tune power-up drop rates and timing for better pacing.
 - [ ] Reduce power-up spawning rate.
 - [ ] Add full energy power-up.
+- [ ] Reset power-up spawns upon joining multiplayer.
 - [x] Add tooling to inject specific power-up types (e.g., 250 weapon drops) for test scenarios.
 - [x] Fine-tune bullet energy cost so even maxed ships expend meaningful energy per shot.
 - [x] Fine-tune bullet damage.
@@ -25,8 +26,15 @@
 - [x] Add AI players/bots for single-player and practice modes.
 - [ ] Display AI ship bounty above their ship (like players).
 - [x] Add AI ship names (e.g., "Bot-1", or random names, or prompt at load).
-- [ ] Add team system (team colors, friendly fire rules, team-based objectives).
+- [ ] BUG: AI bots spawned add to the spawner's score instead of their own.
+- [ ] Server-side AI (visible to all players, participate in teams).
+- [x] Add team system (team colors, friendly fire rules, team-based objectives).
+- [ ] Add round-based game mode (timed rounds, "X Team Wins!" splash, free-for-all recess between rounds).
 - [x] Change the shape of mines (visual distinction from bombs).
 - [ ] Make mines recyclable (placing a new mine after max should move oldest mine to new location).
 - [ ] Add more intelligent AI (better pathfinding, tactics, threat assessment).
 - [ ] Add scoreboard (requires player names system first).
+- [ ] Add chat system (global, team, whisper channels).
+- [ ] Enemy player names should appear in red (team-colored).
+- [ ] Enemy positions should show as blue dots on minimap (currently yellow).
+- [ ] Remove create team button from login/splash page.
